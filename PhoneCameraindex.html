@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plastic Bottle AI Test</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+</head>
+
+<body>
+  <h2>Plastic Bottle AI Test</h2>
+
+  <button onclick="init()">Start Camera</button>
+  <button onclick="stopCamera()">Stop Camera</button>
+
+  <div id="camera"></div>
+  <div id="result">Waiting...</div>
+
+  <script>
+    const URL = "https://teachablemachine.withgoogle.com/models/PgqE4rxMu/";
+    let model, webcam;
+
+    async function init() {
+      model = await tmImage.load(
+        URL + "model.json",
+        URL + "metadata.json"
+      );
+
+      webcam = new tmImage.Webcam(300, 300, true);
+      await webcam.setup({ facingMode: "environment" });
+      await webcam.play();
+
+      document.getElementById("camera").appendChild(webcam.canvas);
+      window.requestAnimationFrame(loop);
+    }
+
+    async function loop() {
+      if (!webcam) return;
+
+      webcam.update();
+      const predictions = await model.predict(webcam.canvas);
+
+      let result = predictions.sort(
+        (a, b) => b.probability - a.probability
+      )[0];
+
+      document.getElementById("result").innerHTML =
+        result.className + " : " +
+        (result.probability * 100).toFixed(2) + "%";
+
+      window.requestAnimationFrame(loop);
+    }
+
+    function stopCamera() {
+      if (webcam) {
+        webcam.stop();
+        webcam = null;
+      }
+      document.getElementById("camera").innerHTML = "";
+      document.getElementById("result").innerHTML = "Stopped";
+    }
+  </script>
+</body>
+</html>
